@@ -1,15 +1,21 @@
 from __future__ import annotations
 
+import gzip
+import hashlib
+import hmac
 import json
+import os
 import random
 import re
 import sqlite3
 import unicodedata
+import urllib.request
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 
 
@@ -34,13 +40,23 @@ from flask_cors import CORS
 # ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
-DATABASE = BASE_DIR / "chechen_dictionary.db"
-PORT = 27016
+DATABASE = Path(os.getenv("DATABASE_PATH", str(BASE_DIR / "chechen_dictionary.db")))
+PORT = int(os.getenv("PORT", "27016"))
+DEBUG = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", os.getenv("RELOAD_TOKEN", "")).strip()
+DEFAULT_DATASET_URL = (
+    "https://github.com/Orstkhoy/Vaynakh-Dictionary/releases/download/"
+    "v1.0-dataset/words_latin.json.gz"
+)
+WORDS_DOWNLOAD_URL = os.getenv("WORDS_DOWNLOAD_URL", DEFAULT_DATASET_URL).strip()
 
 WORD_FILES = [
     BASE_DIR / "words_latin.json",
+    BASE_DIR / "words_latin.json.gz",
     BASE_DIR / "words.json",
+    BASE_DIR / "words.json.gz",
     BASE_DIR / "words_translated.json",
+    BASE_DIR / "words_translated.json.gz",
 ]
 
 WORD_FIELDS = (
@@ -246,12 +262,20 @@ def utc_now() -> str:
 # Database helpers
 # ============================================================
 
-def connect_db() -> sqlite3.Connection:
+@contextmanager
+def connect_db():
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA busy_timeout = 5000")
-    conn.execute("PRAGMA journal_mode = WAL")
-    return conn
+    try:
+        conn.execute("PRAGMA busy_timeout = 5000")
+        conn.execute("PRAGMA journal_mode = WAL")
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def find_words_file() -> Path | None:
@@ -406,7 +430,11 @@ def row_to_word(row: sqlite3.Row) -> dict[str, Any]:
 def load_words_from_json(path: Path) -> list[dict[str, str]]:
     print(f"Loading {path.name} ...")
 
-    data = json.loads(path.read_text(encoding="utf-8"))
+    if path.suffix.lower() == ".gz":
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            data = json.load(fh)
+    else:
+        data = json.loads(path.read_text(encoding="utf-8"))
 
     if not isinstance(data, list):
         raise RuntimeError(f"{path.name} must contain a JSON list.")
@@ -428,6 +456,33 @@ def load_words_from_json(path: Path) -> list[dict[str, str]]:
         print(f"Skipped {skipped} invalid entries")
 
     return words
+
+
+def download_default_dataset() -> Path | None:
+    if not WORDS_DOWNLOAD_URL:
+        return None
+    target = BASE_DIR / "words_latin.json.gz"
+    tmp_target = BASE_DIR / "words_latin.json.gz.part"
+    print(f"No local word file found. Downloading dataset from {WORDS_DOWNLOAD_URL} ...")
+    try:
+        req = urllib.request.Request(
+            WORDS_DOWNLOAD_URL,
+            headers={"User-Agent": "Vaynakh-Dictionary/2.1"},
+        )
+        with urllib.request.urlopen(req, timeout=120) as resp, tmp_target.open("wb") as out:
+            while True:
+                chunk = resp.read(1024 * 256)
+                if not chunk:
+                    break
+                out.write(chunk)
+        tmp_target.replace(target)
+        print(f"Downloaded {target.name} ({target.stat().st_size / (1024 * 1024):.1f} MB)")
+        return target
+    except Exception as exc:
+        print(f"Automatic dataset download failed: {exc}")
+        if tmp_target.exists():
+            tmp_target.unlink(missing_ok=True)
+        return None
 
 
 def database_has_words(conn: sqlite3.Connection) -> bool:
@@ -665,10 +720,12 @@ def init_db() -> None:
             return
 
         words_file = find_words_file()
+        if not words_file:
+            words_file = download_default_dataset()
 
         if not words_file:
-            print("No words_latin.json, words.json, or words_translated.json found.")
-            print("Put your JSON file next to app.py, then restart.")
+            print("No words_latin.json(.gz), words.json, or words_translated.json found.")
+            print("Put your JSON file next to app.py (or set WORDS_DOWNLOAD_URL), then restart.")
             return
 
         words = load_words_from_json(words_file)
@@ -699,20 +756,30 @@ def parse_limit_offset(default_limit: int = 20, max_limit: int = 100) -> tuple[i
 
 @app.route("/")
 def home():
+    static_index = BASE_DIR / "static" / "index.html"
+    accepts_html = "text/html" in request.headers.get("Accept", "")
+    if static_index.exists() and accepts_html:
+        return send_from_directory(BASE_DIR / "static", "index.html")
+    return api_info()
+
+
+@app.route("/api")
+def api_info():
     return jsonify(
         {
             "message": "Chechen Dictionary API is running",
-            "version": "2.0-noxciy-latin",
+            "version": "2.1-noxciy-latin",
             "usage": {
+                "health": "/health",
                 "stats": "/stats",
-                "search_all_cyrillic": "/search?q=ламаз",
+                "categories": "/categories",
+                "category": "/category/<name>?limit=20&offset=0",
                 "search_all_latin": "/search?q=lamaz",
-                "search_chechen": "/search?q=ламаз&lang=chechen",
                 "search_chechen_latin": "/search?q=lamaz&lang=chechen_latin",
-                "search_russian": "/search?q=молитва&lang=russian",
-                "search_russian_latin": "/search?q=molitva&lang=russian_latin",
                 "search_english": "/search?q=prayer&lang=english",
                 "random": "/random",
+                "word_of_day": "/word-of-day",
+                "transliterate": "/transliterate?text=...",
             },
             "supported_lang_values": sorted(VALID_LANGUAGES),
             "files": {
@@ -723,12 +790,97 @@ def home():
     )
 
 
+@app.route("/health")
+def health():
+    with connect_db() as conn:
+        total = conn.execute("SELECT COUNT(*) FROM dictionary").fetchone()[0]
+    return jsonify({"ok": True, "service": "Vaynakh-Dictionary", "total_words": total, "time": utc_now()})
+
+
+@app.route("/categories")
+def list_categories():
+    with connect_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT category, COUNT(*) AS count
+            FROM dictionary
+            WHERE category != ''
+            GROUP BY category
+            ORDER BY count DESC, category COLLATE NOCASE
+            """
+        ).fetchall()
+
+    categories = {row["category"]: row["count"] for row in rows}
+    return jsonify(
+        {
+            "categories": categories,
+            "total_categories": len(categories),
+        }
+    )
+
+
+@app.route("/category/<path:category_name>")
+def words_by_category(category_name: str):
+    cat = clean_text(category_name)
+    limit, offset = parse_limit_offset(default_limit=20, max_limit=100)
+
+    with connect_db() as conn:
+        total = conn.execute(
+            "SELECT COUNT(*) FROM dictionary WHERE LOWER(category) = LOWER(?)",
+            (cat,),
+        ).fetchone()[0]
+
+        rows = conn.execute(
+            """
+            SELECT *
+            FROM dictionary
+            WHERE LOWER(category) = LOWER(?)
+            ORDER BY chechen_latin COLLATE NOCASE, id
+            LIMIT ? OFFSET ?
+            """,
+            (cat, limit, offset),
+        ).fetchall()
+
+    words = [row_to_word(row) for row in rows]
+    return jsonify(
+        {
+            "category": cat,
+            "count": total,
+            "limit": limit,
+            "offset": offset,
+            "has_more": offset + len(words) < total,
+            "words": words,
+        }
+    )
+
+
+@app.route("/word-of-day")
+def word_of_day():
+    with connect_db() as conn:
+        total = conn.execute("SELECT COUNT(*) FROM dictionary").fetchone()[0]
+        if total == 0:
+            return jsonify({"error": "No words imported yet"}), 404
+        day_key = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        digest = int(hashlib.sha256(day_key.encode("utf-8")).hexdigest(), 16)
+        offset = digest % total
+        row = conn.execute(
+            "SELECT * FROM dictionary ORDER BY id LIMIT 1 OFFSET ?",
+            (offset,),
+        ).fetchone()
+    word = row_to_word(row)
+    word["date"] = day_key
+    return jsonify(word)
+
+
 @app.route("/stats")
 def stats():
     with connect_db() as conn:
         total = conn.execute("SELECT COUNT(*) FROM dictionary").fetchone()[0]
         latin_count = conn.execute(
             "SELECT COUNT(*) FROM dictionary WHERE chechen_latin != ''"
+        ).fetchone()[0]
+        total_categories = conn.execute(
+            "SELECT COUNT(DISTINCT category) FROM dictionary WHERE category != ''"
         ).fetchone()[0]
         categories = conn.execute(
             """
@@ -744,6 +896,7 @@ def stats():
         {
             "total_words": total,
             "words_with_chechen_latin": latin_count,
+            "total_categories": total_categories,
             "top_categories": {row["category"]: row["count"] for row in categories},
             "time": utc_now(),
         }
@@ -918,9 +1071,16 @@ def random_word():
 
 @app.route("/reload", methods=["POST"])
 def reload_words():
-    words_file = find_words_file()
+    if not ADMIN_TOKEN:
+        return jsonify({"error": "Reload disabled: set ADMIN_TOKEN environment variable to enable"}), 403
+
+    provided = request.headers.get("X-Admin-Token", "").strip()
+    if not provided or not hmac.compare_digest(provided, ADMIN_TOKEN):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    words_file = find_words_file() or download_default_dataset()
     if not words_file:
-        return jsonify({"error": "No words_latin.json, words.json, or words_translated.json found"}), 400
+        return jsonify({"error": "No words_latin.json(.gz), words.json, or words_translated.json found"}), 400
 
     with connect_db() as conn:
         create_schema(conn)
@@ -950,8 +1110,7 @@ def transliterate_endpoint():
 
 if __name__ == "__main__":
     init_db()
-    print(f"API: http://localhost:{PORT}")
+    print(f"Vaynakh Dictionary API & Web UI: http://localhost:{PORT}")
     print(f"Stats: http://localhost:{PORT}/stats")
-    print(f"Search Cyrillic: http://localhost:{PORT}/search?q=ламаз")
     print(f"Search Latin: http://localhost:{PORT}/search?q=lamaz")
-    app.run(debug=True, host="0.0.0.0", port=PORT)
+    app.run(debug=DEBUG, host="0.0.0.0", port=PORT)

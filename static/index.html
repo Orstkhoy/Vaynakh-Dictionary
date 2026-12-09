@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="Vaynakh Dictionary — Fast Chechen dictionary with Noxçiy Abat Latin script, English meanings, categories, and instant transliteration." />
+  <title>Vaynakh Dictionary — Noxçiy Abat</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("vaynakh_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f5f1, #0c0e11);
+      --bg-elev: light-dark(#ffffff, #14181f);
+      --bg-subtle: light-dark(#ecebe4, #1b212b);
+      --ink: light-dark(#15181c, #eef1f5);
+      --muted: light-dark(#58606d, #98a2b3);
+      --border: light-dark(rgba(21, 24, 28, 0.11), rgba(238, 241, 245, 0.12));
+      --accent: light-dark(#176b48, #38b87c);
+      --accent-soft: light-dark(rgba(23, 107, 72, 0.1), rgba(56, 184, 124, 0.14));
+      --gold: light-dark(#9e6c0d, #e5b754);
+      --radius: 14px;
+      --shadow: light-dark(0 10px 30px rgba(15, 23, 42, 0.06), 0 12px 36px rgba(0, 0, 0, 0.35));
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 20px 18px 64px;
+    }
+
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0 24px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.015em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .pill strong { color: var(--ink); }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--ink);
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:hover { border-color: var(--accent); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover { filter: brightness(1.06); }
+
+    .hero {
+      padding: 28px 0 16px;
+    }
+
+    .search-shell {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1;
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .filters {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .chip[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      user-select: none;
+      cursor: pointer;
+    }
+
+    .grid-two {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 800px) {
+      .grid-two { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .eyebrow.gold { color: var(--gold); }
+
+    .featured-word {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 2px 0 4px;
+    }
+
+    .featured-meaning {
+      font-size: 1rem;
+      color: var(--ink);
+      margin: 0 0 8px;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .tag {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .translit-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.92rem;
+    }
+
+    .translit-out {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .translit-latin {
+      font-size: 1.05rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .translit-ascii {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .results-section {
+      margin-top: 22px;
+    }
+
+    .results-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .results-title {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .results-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .entry {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 17px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .entry-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .entry-head {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .entry-meaning {
+      font-size: 0.98rem;
+      color: var(--ink);
+    }
+
+    .entry-secondary {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .entry-example {
+      margin-top: 4px;
+      padding: 8px 10px;
+      border-left: 3px solid var(--accent);
+      background: var(--bg-subtle);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.85rem;
+    }
+
+    .categories-wrap {
+      margin-top: 26px;
+    }
+
+    .cat-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .cat-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--ink);
+      font-size: 0.82rem;
+    }
+
+    .cat-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .cat-count {
+      color: var(--muted);
+      margin-left: 4px;
+      font-size: 0.76rem;
+    }
+
+    .empty {
+      padding: 26px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--bg-elev);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    .load-more-wrap {
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    footer {
+      margin-top: 44px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">N</div>
+        <div>
+          <h1>Vaynakh Dictionary</h1>
+          <p>Noxçiy Abat Latin &amp; English Chechen Lexicon</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="pill" id="stats-pill">Loading entries…</span>
+        <button type="button" class="btn" id="random-btn">Random word</button>
+        <button type="button" class="btn" id="theme-btn" aria-label="Toggle color theme">Theme</button>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="Dictionary Search">
+      <div class="search-shell">
+        <form class="search-row" id="search-form">
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search Noxçiy Latin, English, or any word (press / to focus)…"
+            aria-label="Search dictionary"
+          />
+          <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+        <div class="filters">
+          <div class="chips" role="group" aria-label="Search language">
+            <button type="button" class="chip" data-lang="all" aria-pressed="true">All fields</button>
+            <button type="button" class="chip" data-lang="chechen_latin" aria-pressed="false">Noxçiy Latin</button>
+            <button type="button" class="chip" data-lang="english" aria-pressed="false">English</button>
+            <button type="button" class="chip" data-lang="chechen" aria-pressed="false">Chechen</button>
+            <button type="button" class="chip" data-lang="russian_latin" aria-pressed="false">Translit</button>
+          </div>
+          <label class="toggle-label">
+            <input type="checkbox" id="show-scripts" />
+            Show source scripts
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-two">
+        <article class="card" aria-live="polite">
+          <div class="card-head">
+            <span class="eyebrow gold" id="spotlight-label">Word of the Day</span>
+            <button type="button" class="btn" id="wotd-btn">Today</button>
+          </div>
+          <div id="spotlight-body">
+            <div class="featured-word">Loading…</div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="eyebrow">Noxçiy Abat Transliterator</span>
+            <button type="button" class="btn" id="copy-translit">Copy</button>
+          </div>
+          <input
+            id="translit-input"
+            class="translit-input"
+            type="text"
+            placeholder="Paste text to convert into Noxçiy Abat Latin…"
+            aria-label="Text to transliterate"
+          />
+          <div class="translit-out" aria-live="polite">
+            <div class="translit-latin" id="translit-latin">—</div>
+            <div class="translit-ascii" id="translit-ascii">ASCII fallback appears here</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="results-section" aria-label="Search Results">
+      <div class="results-bar">
+        <div class="results-title" id="results-title">Type a word above or pick a category below.</div>
+        <button type="button" class="btn hidden" id="clear-btn">Clear</button>
+      </div>
+      <div class="results-list" id="results-list"></div>
+      <div class="load-more-wrap hidden" id="load-more-wrap">
+        <button type="button" class="btn" id="load-more-btn">Load more</button>
+      </div>
+    </section>
+
+    <section class="categories-wrap" aria-label="Categories">
+      <div class="eyebrow">Browse Categories</div>
+      <div class="cat-list" id="cat-list"></div>
+    </section>
+
+    <footer>
+      <span>Vaynakh Dictionary • Noxçiy Abat</span>
+      <span>
+        <a href="/api">JSON API</a> ·
+        <a href="/health">Health</a> ·
+        <a href="https://github.com/Orstkhoy/Vaynakh-Dictionary" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const state = {
+        mode: "idle", // idle | search | category
+        query: "",
+        lang: "all",
+        category: "",
+        offset: 0,
+        limit: 20,
+        total: 0,
+        hasMore: false,
+        showScripts: false,
+        lastEntries: [],
+        lastSpotlight: null,
+        lastSpotlightKind: "Word of the Day",
+      };
+
+      const el = {
+        statsPill: document.getElementById("stats-pill"),
+        themeBtn: document.getElementById("theme-btn"),
+        randomBtn: document.getElementById("random-btn"),
+        wotdBtn: document.getElementById("wotd-btn"),
+        searchForm: document.getElementById("search-form"),
+        searchInput: document.getElementById("search-input"),
+        showScripts: document.getElementById("show-scripts"),
+        spotlightLabel: document.getElementById("spotlight-label"),
+        spotlightBody: document.getElementById("spotlight-body"),
+        translitInput: document.getElementById("translit-input"),
+        translitLatin: document.getElementById("translit-latin"),
+        translitAscii: document.getElementById("translit-ascii"),
+        copyTranslit: document.getElementById("copy-translit"),
+        resultsTitle: document.getElementById("results-title"),
+        resultsList: document.getElementById("results-list"),
+        clearBtn: document.getElementById("clear-btn"),
+        loadMoreWrap: document.getElementById("load-more-wrap"),
+        loadMoreBtn: document.getElementById("load-more-btn"),
+        catList: document.getElementById("cat-list"),
+      };
+
+      function updateThemeLabel() {
+        const current = document.documentElement.dataset.theme;
+        if (current === "dark") {
+          el.themeBtn.textContent = "Light mode";
+        } else if (current === "light") {
+          el.themeBtn.textContent = "Dark mode";
+        } else {
+          const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          el.themeBtn.textContent = prefersDark ? "Light mode" : "Dark mode";
+        }
+      }
+
+      el.themeBtn.addEventListener("click", () => {
+        const current = document.documentElement.dataset.theme;
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const next = current ? (current === "dark" ? "light" : "dark") : (prefersDark ? "light" : "dark");
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem("vaynakh_theme", next); } catch (_) {}
+        updateThemeLabel();
+      });
+      updateThemeLabel();
+
+      async function getJson(url) {
+        const resp = await fetch(url, { headers: { Accept: "application/json" } });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return resp.json();
+      }
+
+      function primaryWord(item) {
+        return item.chechen_latin || item.chechen_word || "—";
+      }
+
+      function primaryMeaning(item) {
+        if (item.english_translation && item.english_translation !== item.russian_translation) {
+          return item.english_translation;
+        }
+        return item.russian_latin || item.english_translation || "—";
+      }
+
+      function renderSpotlight(item, label) {
+        state.lastSpotlight = item;
+        state.lastSpotlightKind = label;
+        el.spotlightLabel.textContent = label + (item.date ? ` · ${item.date}` : "");
+        el.spotlightBody.textContent = "";
+
+        const wordEl = document.createElement("div");
+        wordEl.className = "featured-word";
+        wordEl.textContent = primaryWord(item);
+        el.spotlightBody.appendChild(wordEl);
+
+        const meaningEl = document.createElement("p");
+        meaningEl.className = "featured-meaning";
+        meaningEl.textContent = primaryMeaning(item);
+        el.spotlightBody.appendChild(meaningEl);
+
+        const meta = document.createElement("div");
+        meta.className = "meta-row";
+
+        if (item.part_of_speech) {
+          const pos = document.createElement("span");
+          pos.className = "tag";
+          pos.textContent = item.part_of_speech;
+          meta.appendChild(pos);
+        }
+        if (item.category) {
+          const cat = document.createElement("span");
+          cat.className = "tag";
+          cat.textContent = item.category;
+          meta.appendChild(cat);
+        }
+        if (item.pronunciation) {
+          const pron = document.createElement("span");
+          pron.textContent = `/${item.pronunciation}/`;
+          meta.appendChild(pron);
+        }
+        if (state.showScripts && item.chechen_word && item.chechen_word !== item.chechen_latin) {
+          const orig = document.createElement("span");
+          orig.textContent = item.chechen_word;
+          meta.appendChild(orig);
+        }
+        el.spotlightBody.appendChild(meta);
+      }
+
+      function buildEntryCard(item) {
+        const card = document.createElement("article");
+        card.className = "entry";
+
+        const top = document.createElement("div");
+        top.className = "entry-top";
+
+        const head = document.createElement("div");
+        head.className = "entry-head";
+        head.textContent = primaryWord(item);
+        top.appendChild(head);
+
+        const badges = document.createElement("div");
+        badges.className = "meta-row";
+        if (item.part_of_speech) {
+          const t = document.createElement("span");
+          t.className = "tag";
+          t.textContent = item.part_of_speech;
+          badges.appendChild(t);
+        }
+        if (item.category) {
+          const c = document.createElement("span");
+          c.className = "tag";
+          c.textContent = item.category;
+          badges.appendChild(c);
+        }
+        top.appendChild(badges);
+        card.appendChild(top);
+
+        const meaning = document.createElement("div");
+        meaning.className = "entry-meaning";
+        meaning.textContent = primaryMeaning(item);
+        card.appendChild(meaning);
+
+        const secondaryParts = [];
+        if (item.pronunciation) secondaryParts.push(`/${item.pronunciation}/`);
+        if (item.russian_latin && item.russian_latin !== primaryMeaning(item)) {
+          secondaryParts.push(`Gloss: ${item.russian_latin}`);
+        }
+        if (state.showScripts) {
+          if (item.chechen_word) secondaryParts.push(`Original: ${item.chechen_word}`);
+          if (item.russian_translation && item.russian_translation !== item.english_translation) {
+            secondaryParts.push(`Ref: ${item.russian_translation}`);
+          }
+        }
+        if (secondaryParts.length) {
+          const sec = document.createElement("div");
+          sec.className = "entry-secondary";
+          sec.textContent = secondaryParts.join(" · ");
+          card.appendChild(sec);
+        }
+
+        if (item.example_chechen_latin || item.example_english) {
+          const ex = document.createElement("div");
+          ex.className = "entry-example";
+          const line1 = document.createElement("div");
+          line1.textContent = item.example_chechen_latin || item.example_chechen || "";
+          ex.appendChild(line1);
+          if (item.example_english) {
+            const line2 = document.createElement("div");
+            line2.className = "entry-secondary";
+            line2.textContent = item.example_english;
+            ex.appendChild(line2);
+          }
+          card.appendChild(ex);
+        }
+
+        return card;
+      }
+
+      function renderEntries(entries, append) {
+        if (!append) {
+          el.resultsList.textContent = "";
+          state.lastEntries = [];
+        }
+        state.lastEntries.push(...entries);
+
+        if (state.lastEntries.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "No matching entries found. Try simpler Latin spelling (diacritics are optional).";
+          el.resultsList.appendChild(empty);
+        } else {
+          const frag = document.createDocumentFragment();
+          for (const item of entries) {
+            frag.appendChild(buildEntryCard(item));
+          }
+          el.resultsList.appendChild(frag);
+        }
+
+        el.loadMoreWrap.classList.toggle("hidden", !state.hasMore);
+        el.clearBtn.classList.toggle("hidden", state.mode === "idle");
+      }
+
+      async function runSearch(append = false) {
+        const q = el.searchInput.value.trim();
+        if (!q) {
+          clearResults();
+          return;
+        }
+        state.mode = "search";
+        state.query = q;
+        if (!append) state.offset = 0;
+
+        el.resultsTitle.textContent = "Searching…";
+        try {
+          const params = new URLSearchParams({
+            q,
+            lang: state.lang,
+            limit: String(state.limit),
+            offset: String(state.offset),
+          });
+          const data = await getJson(`/search?${params.toString()}`);
+          state.total = data.total || 0;
+          state.hasMore = Boolean(data.has_more);
+          state.offset += (data.results || []).length;
+          el.resultsTitle.textContent = `Found ${state.total.toLocaleString()} result${state.total === 1 ? "" : "s"} for "${q}"`;
+          renderEntries(data.results || [], append);
+        } catch (err) {
+          el.resultsTitle.textContent = "Search failed. Check API connection.";
+        }
+      }
+
+      async function runCategory(name, append = false) {
+        state.mode = "category";
+        state.category = name;
+        if (!append) state.offset = 0;
+
+        el.resultsTitle.textContent = `Loading category "${name}"…`;
+        try {
+          const params = new URLSearchParams({
+            limit: String(state.limit),
+            offset: String(state.offset),
+          });
+          const data = await getJson(`/category/${encodeURIComponent(name)}?${params.toString()}`);
+          const words = data.words || [];
+          state.total = data.count || words.length;
+          state.hasMore = Boolean(data.has_more);
+          state.offset += words.length;
+          el.resultsTitle.textContent = `Category "${name}" · ${state.total.toLocaleString()} entries`;
+          renderEntries(words, append);
+        } catch (err) {
+          el.resultsTitle.textContent = "Could not load category.";
+        }
+      }
+
+      function clearResults() {
+        state.mode = "idle";
+        state.query = "";
+        state.category = "";
+        state.offset = 0;
+        state.hasMore = false;
+        state.lastEntries = [];
+        el.searchInput.value = "";
+        el.resultsList.textContent = "";
+        el.resultsTitle.textContent = "Type a word above or pick a category below.";
+        el.loadMoreWrap.classList.add("hidden");
+        el.clearBtn.classList.add("hidden");
+      }
+
+      async function loadStats() {
+        try {
+          const data = await getJson("/stats");
+          el.statsPill.textContent = "";
+          const strong = document.createElement("strong");
+          strong.textContent = Number(data.total_words || 0).toLocaleString();
+          el.statsPill.appendChild(strong);
+          el.statsPill.appendChild(document.createTextNode(" words"));
+        } catch (_) {
+          el.statsPill.textContent = "API offline";
+        }
+      }
+
+      async function loadWordOfDay() {
+        try {
+          const data = await getJson("/word-of-day");
+          renderSpotlight(data, "Word of the Day");
+        } catch (_) {
+          el.spotlightBody.textContent = "Dataset not loaded yet.";
+        }
+      }
+
+      async function loadRandomWord() {
+        try {
+          const data = await getJson("/random");
+          renderSpotlight(data, "Random Entry");
+        } catch (_) {}
+      }
+
+      async function loadCategories() {
+        try {
+          const data = await getJson("/categories");
+          const cats = Object.entries(data.categories || {}).slice(0, 24);
+          el.catList.textContent = "";
+          for (const [name, count] of cats) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "cat-btn";
+            btn.appendChild(document.createTextNode(name));
+            const span = document.createElement("span");
+            span.className = "cat-count";
+            span.textContent = Number(count).toLocaleString();
+            btn.appendChild(span);
+            btn.addEventListener("click", () => {
+              runCategory(name, false);
+              el.resultsTitle.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            });
+            el.catList.appendChild(btn);
+          }
+        } catch (_) {}
+      }
+
+      let searchTimer = null;
+      el.searchInput.addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          if (el.searchInput.value.trim().length >= 2) {
+            runSearch(false);
+          } else if (!el.searchInput.value.trim()) {
+            clearResults();
+          }
+        }, 220);
+      });
+
+      el.searchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        clearTimeout(searchTimer);
+        runSearch(false);
+      });
+
+      document.querySelectorAll(".chip[data-lang]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          state.lang = chip.dataset.lang;
+          document.querySelectorAll(".chip[data-lang]").forEach((c) => {
+            c.setAttribute("aria-pressed", String(c === chip));
+          });
+          if (el.searchInput.value.trim()) runSearch(false);
+        });
+      });
+
+      el.showScripts.addEventListener("change", () => {
+        state.showScripts = el.showScripts.checked;
+        if (state.lastSpotlight) {
+          renderSpotlight(state.lastSpotlight, state.lastSpotlightKind);
+        }
+        if (state.lastEntries.length) {
+          const snapshot = [...state.lastEntries];
+          renderEntries(snapshot, false);
+        }
+      });
+
+      el.loadMoreBtn.addEventListener("click", () => {
+        if (state.mode === "search") runSearch(true);
+        else if (state.mode === "category") runCategory(state.category, true);
+      });
+
+      el.clearBtn.addEventListener("click", clearResults);
+      el.randomBtn.addEventListener("click", loadRandomWord);
+      el.wotdBtn.addEventListener("click", loadWordOfDay);
+
+      let translitTimer = null;
+      el.translitInput.addEventListener("input", () => {
+        clearTimeout(translitTimer);
+        const text = el.translitInput.value.trim();
+        if (!text) {
+          el.translitLatin.textContent = "—";
+          el.translitAscii.textContent = "ASCII fallback appears here";
+          return;
+        }
+        translitTimer = setTimeout(async () => {
+          try {
+            const data = await getJson(`/transliterate?text=${encodeURIComponent(text)}`);
+            el.translitLatin.textContent = data.latin || "—";
+            el.translitAscii.textContent = `ASCII: ${data.latin_ascii_fallback || "—"}`;
+          } catch (_) {
+            el.translitLatin.textContent = "Error";
+          }
+        }, 160);
+      });
+
+      el.copyTranslit.addEventListener("click", async () => {
+        const text = el.translitLatin.textContent.trim();
+        if (!text || text === "—") return;
+        try {
+          await navigator.clipboard.writeText(text);
+          el.copyTranslit.textContent = "Copied";
+          setTimeout(() => { el.copyTranslit.textContent = "Copy"; }, 1200);
+        } catch (_) {}
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "/" && document.activeElement !== el.searchInput && document.activeElement !== el.translitInput) {
+          e.preventDefault();
+          el.searchInput.focus();
+        }
+      });
+
+      loadStats();
+      loadWordOfDay();
+      loadCategories();
+    })();
+  </script>
+</body>
+</html>

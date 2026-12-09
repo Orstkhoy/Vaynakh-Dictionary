@@ -1,1 +1,27 @@
-words_latin.json
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Generated SQLite database
+chechen_dictionary.db
+chechen_dictionary.db-wal
+chechen_dictionary.db-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Large dictionary datasets (auto-downloaded from GitHub Release v1.0-dataset)
+words*.json
+words*.json.gz
+words*.part
+
+# Bot runtime data
+bot_data/
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/

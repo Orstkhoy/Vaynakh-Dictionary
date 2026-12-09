@@ -33,7 +33,7 @@ from dotenv import load_dotenv
 #   pip install discord.py aiohttp python-dotenv
 #
 # Run:
-#   python display_premium.py
+#   python NoxchoDictionaryBot.py
 # ============================================================
 
 
@@ -52,9 +52,11 @@ TEST_GUILD_ID = int(TEST_GUILD_ID) if TEST_GUILD_ID and TEST_GUILD_ID.isdigit() 
 
 ADMIN_USER_IDS = {
     int(x.strip())
-    for x in os.getenv("ADMIN_USER_IDS", "1103698023768408165").split(",")
+    for x in os.getenv("ADMIN_USER_IDS", "").split(",")
     if x.strip().isdigit()
 }
+
+ENABLE_MESSAGE_LOGGING = os.getenv("ENABLE_MESSAGE_LOGGING", "false").lower() == "true"
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "bot_data"))
 USER_STATS_FILE = DATA_DIR / "user_stats.json"
@@ -151,6 +153,8 @@ def save_user_stats() -> None:
 
 
 def log_user_message(interaction: discord.Interaction, command: str, message_text: str = "") -> None:
+    if not ENABLE_MESSAGE_LOGGING:
+        return
     try:
         user = interaction.user
         guild = interaction.guild
@@ -195,6 +199,8 @@ def log_user_message(interaction: discord.Interaction, command: str, message_tex
 
 
 def log_user_session(user_id: int, session_data: dict[str, Any]) -> None:
+    if not ENABLE_MESSAGE_LOGGING:
+        return
     try:
         sessions: dict[str, Any] = {}
         if USER_SESSIONS_FILE.exists():
@@ -260,6 +266,10 @@ async def search_api(query: str, lang: str = "all", limit: int = 5, offset: int 
 
 async def random_api() -> Optional[dict[str, Any]]:
     return await fetch_json("/random")
+
+
+async def word_of_day_api() -> Optional[dict[str, Any]]:
+    return await fetch_json("/word-of-day")
 
 
 async def stats_api() -> Optional[dict[str, Any]]:
@@ -839,24 +849,21 @@ async def word_of_day(interaction: discord.Interaction):
     await interaction.response.defer()
     track_command_usage(interaction, "word_of_day")
 
-    current_date = datetime.now().strftime("%Y-%m-%d")
-    seed_value = int(datetime.now().strftime("%Y%m%d"))
-    random.seed(seed_value)
+    word_data = await word_of_day_api()
+    current_date = (word_data or {}).get("date") or datetime.now().strftime("%Y-%m-%d")
 
-    # Fetch several random words and pick deterministically from the daily seed.
-    candidates = []
-    for _ in range(8):
-        word = await random_api()
-        if word:
-            candidates.append(word)
-
-    random.seed()
-
-    if not candidates:
-        await send_api_down(interaction)
-        return
-
-    word_data = random.choice(candidates)
+    if not word_data:
+        seed_value = int(datetime.now().strftime("%Y%m%d"))
+        rng = random.Random(seed_value)
+        candidates = []
+        for _ in range(8):
+            word = await random_api()
+            if word:
+                candidates.append(word)
+        if not candidates:
+            await send_api_down(interaction)
+            return
+        word_data = rng.choice(candidates)
 
     embed = premium_embed(
         "🌅 Chechen Word of the Day",
