@@ -11,13 +11,21 @@ chechen_dictionary.db-shm
 *.db-wal
 *.db-shm
 
-# Large dictionary datasets (auto-downloaded from GitHub Release v1.0-dataset)
+# Large dictionary datasets (auto-downloaded from GitHub Release v2.0-dataset)
 words*.json
 words*.json.gz
 words*.part
+data/*.json
+data/*.json.gz
+data/*.part
+data/lexicons/
+!data/curated_overrides.json
+!data/russian_gloss_overrides.json
+!data/workflow_drops.json
 
 # Bot runtime data
 bot_data/
+*.tmp
 
 # Python cache & virtual environments
 __pycache__/

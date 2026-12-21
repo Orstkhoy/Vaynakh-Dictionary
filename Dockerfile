@@ -10,6 +10,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app.py wsgi.py ./
+COPY vaynakh ./vaynakh
 COPY static ./static
 
 EXPOSE 27016

@@ -1,0 +1,23 @@
+{
+  "во рту было горько 1": "Truncated CE 'баг' and broken sentence fragment RU 'во рту было горько 1'",
+  "но выстрелить не успел": "sentence fragment; CE 'хьажийра' (aimed/sent) does not match RU 'но выстрелить не успел'",
+  "единению курайшитов": "workflow_non_dictionary",
+  "клянусь предвечерним временем!": "workflow_non_dictionary",
+  "у лотоса крайнего предела": "workflow_non_dictionary",
+  "ради единения курейшитов": "workflow_non_dictionary",
+  "у самого дальнего лотоса": "workflow_non_dictionary",
+  "ради единения племени курайш": "workflow_non_dictionary",
+  "gооgӏе переводчик": "software UI string with corrupted 'Google' using Cyrillic 'о' and palochka 'Ӏ'",
+  "заголовок тепи": "corrupted/uninterpretable 'тепи' in RU and CE",
+  "настроить источники программ": "software UI action string",
+  "нажать левый shift": "software UI key-press instruction",
+  "нажать правый shift": "software UI key-press instruction",
+  "монте-плата": "corrupted/uninterpretable 'монте-плата' in RU and CE",
+  "свернуть/развернуть текущую дискуссию": "software UI string (collapse/expand current thread)",
+  "добавить /удалить сервер": "software UI string (add/remove server)",
+  "сжать с помощью zӏр": "software UI string (compress with zip); 'zӀр' is an OCR corruption of 'zip'",
+  "имя справочника/имя руководства": "software UI label; 'каруожайнин' is garbled/corrupted for 'справочника'",
+  "добавить/удалить/редактировать удаленный принтер": "software UI string (add/remove/edit remote printer)",
+  "двухсот сорока": "inflected numeral ('of two hundred forty')",
+  "шестистам шестидесяти": "inflected numeral ('to six hundred sixty')"
+}
